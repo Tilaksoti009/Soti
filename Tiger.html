@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tiger Escape</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&display=swap">
+<style>
+    body { margin: 0; overflow: hidden; background: #8b9b9b; font-family: Arial, sans-serif; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+    #gameCanvas { display: block; }
+    #scoreContainer { z-index: 1; position: absolute; top: 20px; right: 20px; font-size: min(11vw, 48px); color: #0e0c0c; text-align: right; }
+    #currentScore { font-weight: bold; }
+    #highScore { margin-top: 5px; font-size: min(6vw, 26px); font-weight: bold; }
+    #controlsHint { position: absolute; left: 18px; bottom: 16px; color: rgba(20,18,16,.78); font-size: clamp(11px, 1.5vw, 15px); font-weight: 700; letter-spacing: .04em; text-shadow: 0 1px 1px rgba(255,255,255,.4); pointer-events: none; }
+    #gameOver { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: auto; font-family: Cinzel, Georgia, serif; font-weight: 900; color: #fff; background: radial-gradient(ellipse at center, rgba(40,0,0,0.55), rgba(0,0,0,0.88)); animation: fade 0.5s both; }
+    .title { font-size: min(13vw, 110px); line-height: 1.1; letter-spacing: 0.06em; background: linear-gradient(#fff3b0 10%, #ffb300 40%, #e52d00 65%, #6b0000 95%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #2a0000) drop-shadow(0 0 22px rgba(255,60,0,0.8)); animation: slam 0.6s cubic-bezier(0.2,0.8,0.3,1) both; }
+    .line { width: min(70vw, 520px); height: 3px; margin: 12px 0; background: linear-gradient(90deg, transparent, #ffb300, transparent); animation: grow 0.8s 0.3s both; }
+    .final { font-size: min(6vw, 30px); text-shadow: 0 2px 6px #000; animation: fade 0.5s 0.5s both; }
+    #restartPrompt { margin-top: 30px; font-size: min(4.5vw, 20px); animation: pulse 1.5s 0.8s infinite both; }
+    .instructions { margin: 18px 20px 0; color: #fff; font: 700 clamp(14px, 2.2vw, 20px)/1.8 Arial, sans-serif; text-shadow: 0 2px 5px #000; }
+    .startButton { margin-top: 24px; padding: 14px 34px; border: 2px solid #ffe2a0; border-radius: 12px; background: linear-gradient(#ffcf58, #e66b12); color: #241305; font: 900 clamp(16px, 2.4vw, 22px) Arial, sans-serif; letter-spacing: .06em; cursor: pointer; box-shadow: 0 5px 0 #78360d, 0 8px 22px rgba(0,0,0,.45); }
+    .startButton:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .startButton:active { transform: translateY(3px); box-shadow: 0 2px 0 #78360d; }
+    @keyframes slam { from { transform: scale(3); opacity: 0; } 70% { transform: scale(0.94); opacity: 1; } to { transform: scale(1); } }
+    @keyframes grow { from { transform: scaleX(0); } }
+    @keyframes fade { from { opacity: 0; } }
+    @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+    #controlsHint { padding: 7px 10px; border-radius: 8px; background: rgba(255,245,220,.22); }
+    @media (pointer: coarse) {
+        #controlsHint { left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); text-align: center; white-space: nowrap; }
+    }
+    @media (max-width: 520px) {
+        #scoreContainer { top: max(12px, env(safe-area-inset-top)); right: 14px; font-size: clamp(25px, 8vw, 38px); }
+        #highScore { font-size: clamp(14px, 4vw, 20px); }
+        .startButton { min-height: 52px; min-width: 170px; }
+        #restartPrompt { font-size: clamp(14px, 4vw, 18px); margin: 22px 18px 0; }
+    }
+    button { touch-action: manipulation; }
+
+    /* Tiger theme */
+    .title { background: repeating-linear-gradient(105deg, transparent 0 16px, rgba(30,14,4,0.9) 16px 22px), linear-gradient(#ffd27a, #ff8a00 55%, #d95300); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 #fff3d6) drop-shadow(0 7px 14px #000); }
+    .startButton { border: 3px solid #1e0e04; background: repeating-linear-gradient(105deg, transparent 0 16px, rgba(30,14,4,0.9) 16px 22px), linear-gradient(#ffb347, #f47a00); color: #fff; text-shadow: 0 2px 3px #000, 0 0 4px #000; }
+    .line { background: repeating-linear-gradient(105deg, transparent 0 16px, rgba(30,14,4,0.9) 16px 22px), #ff8a00; height: 6px; }
+    #scoreContainer { padding: 6px 16px; border: 3px solid #1e0e04; border-radius: 14px; background: rgba(255,157,40,0.9); color: #1e0e04 !important; }
+    #currentScore, #highScore { color: #1e0e04 !important; }
+    #currentScore::before { content: "🐾 "; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="scoreContainer">
+    <div id="currentScore">0</div>
+    <div id="highScore">HI 0</div>
+</div>
+<div id="gameOver"></div>
+<div id="controlsHint">SPACE / ↑: JUMP</div>
+<script src="game.js"></script>
+</body>
+</html>
